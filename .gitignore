@@ -1,0 +1,22 @@
+# Source repository only. User data and generated environments stay local.
+/data/
+/credentials/
+/backups/
+/references/
+/logs/
+/runtime/
+/downloads/
+__pycache__/
+*.py[cod]
+*.xlsx
+*.xls
+*.csv
+*.sqlite*
+*.db
+*.dpapi
+.env
+.env.*
+client_secret*.json
+token*.json
+*.pem
+*.key

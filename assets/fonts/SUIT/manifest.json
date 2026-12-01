@@ -1,0 +1,27 @@
+{
+  "family": "SUIT",
+  "version": "v2.0.5",
+  "source": "https://github.com/sun-typeface/SUIT",
+  "files": {
+    "SUIT-Regular.ttf": {
+      "url": "https://raw.githubusercontent.com/sun-typeface/SUIT/v2.0.5/fonts/static/ttf/SUIT-Regular.ttf",
+      "sha256": "88c94c990b9996c558666ef07c11664ab177c3be191e2846950b48f245d02274",
+      "bytes": 594324
+    },
+    "SUIT-SemiBold.ttf": {
+      "url": "https://raw.githubusercontent.com/sun-typeface/SUIT/v2.0.5/fonts/static/ttf/SUIT-SemiBold.ttf",
+      "sha256": "8d202e0341b9426b653c1b3d36b2c0d1f4b482a7dfa83baaccf84d355d688fbd",
+      "bytes": 591696
+    },
+    "SUIT-Bold.ttf": {
+      "url": "https://raw.githubusercontent.com/sun-typeface/SUIT/v2.0.5/fonts/static/ttf/SUIT-Bold.ttf",
+      "sha256": "e9b000dcc7a21bc82289fa7d159119ed6dbae621fabdb2553a104394a208e23d",
+      "bytes": 589892
+    },
+    "LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/sun-typeface/SUIT/v2.0.5/LICENSE",
+      "sha256": "30d101ee3c35ef629d622d933d261a27b2f60223e0a3b0f36791e569c2b9daa9",
+      "bytes": 4380
+    }
+  }
+}
