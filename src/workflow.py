@@ -83,6 +83,19 @@ class Workflow:
         path = Path(path)
         self.load(read_xlsx(path), {'kind': 'excel', 'path': str(path), 'hash': file_hash(path)})
 
+    def load_public(self, downloaded):
+        parse_snapshot(downloaded['tables'], self.base_year)
+        cache = self.root / 'data' / 'imports'
+        cache.mkdir(exist_ok=True)
+        path = cache / (downloaded['hash'] + '.xlsx')
+        if not path.exists():
+            path.write_bytes(downloaded['content'])
+        self.load(downloaded['tables'], {'kind': 'public', 'id': downloaded['id'],
+            'url': downloaded['url'], 'path': str(path), 'hash': downloaded['hash']})
+        self.store.set_setting('public_url', downloaded['url'])
+        self.store.set_setting('preferred_source', 'public')
+        self.notice = '공개 링크에서 자료를 읽었습니다. 결과는 Excel 복사본으로 저장할 수 있습니다.'
+
     def select_month(self, year, month):
         date(int(year), int(month), 1)
         self.session.save()
@@ -219,7 +232,7 @@ class Workflow:
         source = self.session.source
         if destination == 'google' and source['kind'] != 'google':
             raise ValueError('Google에서 최신 자료를 가져온 다음 올릴 수 있습니다. Excel 자료는 복사본으로 저장하세요.')
-        if destination == 'excel' and source['kind'] != 'excel':
+        if destination == 'excel' and source['kind'] not in ('excel', 'public'):
             raise ValueError('Excel에서 가져온 자료만 Excel 복사본으로 저장할 수 있습니다.')
         updates = self.session.updates(self.year, self.month)
         if not updates:
@@ -406,11 +419,12 @@ class Workflow:
             blockers.append('올리기 결과를 Google에서 다시 확인하세요.')
         return {'year': self.year, 'month': self.month, 'baseYear': self.base_year,
                 'hasData': bool(snapshot), 'source': source.get('kind', ''),
-                'sourceLabel': 'Google에서 가져옴' if source.get('kind') == 'google' else ('Excel 파일' if snapshot else '자료 없음'),
-                'sourceDetail': source.get('path', '') if source.get('kind') == 'excel' else '',
+                'sourceLabel': '공개 링크에서 가져옴' if source.get('kind') == 'public' else 'Google에서 가져옴' if source.get('kind') == 'google' else ('Excel 파일' if snapshot else '자료 없음'),
+                'sourceDetail': source.get('url', '') if source.get('kind') == 'public' else source.get('path', '') if source.get('kind') == 'excel' else '',
                 'importedAt': self.imported_at.replace('T', ' ')[:19],
                 'hasAccount': self.google.token_path.exists(), 'hasClient': self.google.client_path.exists(),
                 'sheetUrl': self.store.setting('sheet_url', DEFAULT_SHEET),
+                'publicUrl': self.store.setting('public_url', ''),
                 'stale': self.session.stale, 'restored': self.restored_cache, 'mustRefresh': self.must_refresh,
                 'notice': self.notice, 'events': event_rows, 'members': [asdict(m) for m in members],
                 'attendance': matrix, 'attendanceMissingNames': absent_from_attendance,

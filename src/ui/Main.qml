@@ -218,6 +218,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true; width: parent.width; spacing: 8
                                     Primary { text: win.nextLabel(); enabled: !s.hasData || s.mustRefresh || !s.hasDraft || s.stale || s.canPublish; onClicked: win.nextAction() }
                                     SoftButton { visible: s.hasAccount; text: "최신 참석표 가져오기"; onClicked: win.act("import_google") }
+                                    SoftButton { text: "공개 링크로 가져오기"; onClicked: win.act("public_dialog") }
                                     SoftButton { text: "Excel 참석표 열기"; onClicked: win.act("open_excel") }
                                     SoftButton { visible: !s.hasAccount; text: "Google 연결하기"; onClicked: win.page = 4 }
                                 }
@@ -281,7 +282,7 @@ ApplicationWindow {
                                 Hint { visible: !s.eventCount; text: "이번 달 미사 일정이 없어요. ‘미사 일정’에서 날짜를 준비해 주세요." }
                                 Flow { Layout.fillWidth: true; width: parent.width; spacing: 8
                                     SoftButton { text: "공식 독서 자료 보기"; onClicked: win.act("readings") }
-                                    SoftButton { visible: s.source === "google"; text: "구글 시트 열기"; onClicked: win.act("source") }
+                                    SoftButton { visible: s.source === "google" || s.source === "public"; text: "구글 시트 열기"; onClicked: win.act("source") }
                                 }
                             }
                         }
@@ -492,6 +493,23 @@ ApplicationWindow {
     }
 
     Dialog {
+        id: publicLinkDialog; anchors.centerIn: parent; modal: true
+        width: Math.min(640, win.width - 40)
+        title: "공개 스프레드시트 링크로 가져오기"
+        standardButtons: Dialog.Cancel
+        ColumnLayout { width: parent.width; spacing: 14
+            Hint { Layout.fillWidth: true; text: "로그인 없이 열람과 다운로드가 가능한 Google 스프레드시트 링크를 붙여 넣으세요. 브라우저의 어느 탭 주소든 필요한 세 시트를 읽습니다." }
+            RowLayout { Layout.fillWidth: true
+                TextField { id: publicLinkInput; Layout.fillWidth: true; placeholderText: "Google 스프레드시트 공유 링크"; selectByMouse: true; Accessible.name: "공개 스프레드시트 링크" }
+                SoftButton { text: "붙여넣기"; onClicked: publicLinkInput.paste() }
+            }
+            Hint { Layout.fillWidth: true; text: "공개 링크는 읽기 전용입니다. 배정 결과는 Excel로 저장할 수 있으며, 구글 자동 쓰기에는 계정 연결이 필요합니다." }
+            Primary { text: "자료 가져오기"; enabled: publicLinkInput.text.trim().length > 0
+                onClicked: {win.act("import_public", {url: publicLinkInput.text}); publicLinkDialog.close();}
+            }
+        }
+    }
+    Dialog {
         id: assignmentDialog
         anchors.centerIn: parent; modal: true
         width: Math.min(520, win.width - 40)
@@ -655,7 +673,8 @@ ApplicationWindow {
         function onPageRequested(index) {win.page = index;}
         function onErrorRaised(title, detail) {win.errorTitle = title; win.errorDetail = detail; errorDialog.open();}
         function onDialogRequested(kind, data) {
-            if (kind === "assignment") {
+            if (kind === "public_link") {publicLinkInput.text = data.url || ""; publicLinkDialog.open();}
+            else if (kind === "assignment") {
                 win.editing = data; assignmentReason.text = ""; candidates.currentIndex = 0;
                 for (let i = 0; i < candidates.model.length; i++) if (candidates.model[i].name === data.current) candidates.currentIndex = i;
                 assignmentDialog.open();

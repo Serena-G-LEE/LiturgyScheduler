@@ -13,6 +13,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFileDialog
 
 from workflow import Workflow, DEFAULT_SHEET
+from public_link import fetch_public_sheet
 
 
 class Bridge(QObject):
@@ -61,6 +62,9 @@ class Bridge(QObject):
             self.workflow.preview = None
             title = '올리기를 완료했는지 확인이 필요합니다'
             self.workflow.notice = '자동으로 다시 올리지 않습니다. 최신 참석표를 가져와 구글 시트의 결과를 확인하세요.'
+        elif action == 'import_public':
+            title = '공개 링크를 읽지 못했습니다'
+            self.workflow.notice = '로그인 없는 열람과 다운로드가 가능한지 확인하거나 Excel 파일을 선택하세요.'
         elif action in ('import_google', 'startup'):
             title = 'Google 자료를 가져오지 못했습니다'
             self.workflow.notice = '인터넷과 계정 연결을 확인하거나 Excel 파일을 열어 작업하세요. 기존 초안은 보존했습니다.'
@@ -98,7 +102,9 @@ class Bridge(QObject):
 
     @Slot()
     def startup(self):
-        if self.workflow.google.token_path.exists():
+        if self.workflow.store.setting('preferred_source') == 'public' and self.workflow.store.setting('public_url'):
+            self.perform('import_public', {})
+        elif self.workflow.google.token_path.exists():
             self.perform('import_google', {})
         else:
             self.workflow.notice = 'Excel 참석표를 열거나 Google 계정을 연결해 시작하세요.' if not self.workflow.session.snapshot else '저장한 작업입니다. Excel 참석표를 다시 열거나 Google 계정을 연결해 최신 자료를 확인하세요.'
@@ -117,6 +123,12 @@ class Bridge(QObject):
                 if path:
                     flow.load_excel(path)
                     self.pageRequested.emit(0)
+            elif action == 'public_dialog':
+                self.dialogRequested.emit('public_link', {'url': flow.store.setting('public_url', '')})
+            elif action == 'import_public':
+                value = str(payload.get('url') or flow.store.setting('public_url', '')).strip()
+                self.background('공개 링크에서 최신 참석표를 읽고 있어요…',
+                    lambda: fetch_public_sheet(value), flow.load_public, action)
             elif action == 'import_google':
                 sheet_id = flow.google.spreadsheet_id(flow.store.setting('sheet_url', DEFAULT_SHEET))
                 self.background('최신 참석표를 가져오고 있어요…', lambda: flow.google.read(sheet_id),
@@ -190,7 +202,10 @@ class Bridge(QObject):
             elif action == 'restore_confirmed':
                 flow.restore(payload['path'])
             elif action == 'source':
-                webbrowser.open(flow.store.setting('sheet_url', DEFAULT_SHEET))
+                value = (flow.session.source or {}).get('url') or flow.store.setting('sheet_url', DEFAULT_SHEET)
+                if not value:
+                    raise ValueError('먼저 공유 링크 또는 Google 시트 주소를 등록하세요.')
+                webbrowser.open(value)
             elif action == 'readings':
                 webbrowser.open('https://missa.cbck.or.kr/')
             elif action == 'help':
